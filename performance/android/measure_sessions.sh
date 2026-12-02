@@ -29,7 +29,7 @@ sample() {
     for _ in 1 2 3; do
         adb shell dumpsys meminfo "$PKG" < /dev/null | tr -d '\r' | awk '
             /TOTAL/ && !t {t=$2}
-            /Views:/ {v=$2; r=$4}
+            /^ *Views:/ {v=$2; r=$4}
             /AppContexts:/ {c=$2; a=$4}
             END {print t, v, r, c, a}'
         sleep 10
@@ -37,7 +37,7 @@ sample() {
 }
 
 adb shell am force-stop "$PKG" < /dev/null
-adb shell "am instrument -w -r -e sessions $SESSIONS -e deviceName '$TV' -e class $TEST_CLASS#castSessions $PKG.test/androidx.test.runner.AndroidJUnitRunner" < /dev/null > "$LOG" 2>&1 &
+adb shell "am instrument -w -r -e sessions $SESSIONS -e deviceName \"$TV\" -e class $TEST_CLASS#castSessions $PKG.test/androidx.test.runner.AndroidJUnitRunner" < /dev/null > "$LOG" 2>&1 &
 test=$!
 for session in $(seq 1 "$SESSIONS"); do
     while kill -0 "$test" 2> /dev/null && ! grep -q "INSTRUMENTATION_STATUS: session=$session\$" "$LOG"; do

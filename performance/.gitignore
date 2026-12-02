@@ -3,3 +3,5 @@ results/*/*
 !results/*/summary.csv
 !results/*/device.json
 !results/*/variants.csv
+tools/__pycache__/
+ios/**/__pycache__/

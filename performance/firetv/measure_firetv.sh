@@ -7,6 +7,8 @@
 #  restarts the app and measures:
 #    idle       app on its home screen, no phone connected
 #    connected  phone connected through Vizbee, app on its home screen (Vizbee builds only)
+#    playing    video started on the TV, no phone connected (Vizbee builds only; for builds without the SDK
+#               this is the casting scenario)
 #    casting    video playing: cast from the iPhone for Vizbee builds, started on the TV for builds without the SDK
 #  In each scenario it reads the app's CPU time, its main thread's CPU time and its threads from /proc over
 #  WINDOW seconds, then its memory with dumpsys meminfo (3 samples, 10 s apart). dumpsys makes the app report
@@ -18,7 +20,8 @@
 #
 #  Usage: ./measure_firetv.sh <tv adb serial> <iphone udid> <iphone .xctestrun> <tv name> <output dir> <rounds> <label>=<path/to/app.apk> ...
 #  Settings: WINDOW (default 120 s), SESSIONS (default 0), PACKAGE (default tv.vizbee.sccrendemo.firetv),
-#  NO_SDK_LABELS (default no-sdk): builds without the SDK, which start the video on the TV instead of casting
+#  NO_SDK_LABELS (default no-sdk): builds without the SDK, which start the video on the TV instead of casting,
+#  SCENARIOS (default "idle playing connected casting")
 #
 set -uo pipefail
 
@@ -34,6 +37,7 @@ WINDOW=${WINDOW:-120}
 SESSIONS=${SESSIONS:-0}
 PACKAGE=${PACKAGE:-tv.vizbee.sccrendemo.firetv}
 NO_SDK_LABELS=${NO_SDK_LABELS:-no-sdk}
+SCENARIOS=${SCENARIOS:-idle playing connected casting}
 MAIN=tv.vizbee.screendemo.ui.home.MainActivity
 mkdir -p "$OUT"
 
@@ -69,7 +73,7 @@ proc_sample() {
 # Prints one line per sample: TOTAL PSS and TOTAL SWAP PSS in KB
 memory_samples() {
     for _ in 1 2 3; do
-        tv dumpsys meminfo -s "$1" | awk '/TOTAL PSS:/{for(i=1;i<=NF;i++){if($i=="PSS:"&&$(i-1)=="TOTAL")p=$(i+1); if($i=="PSS:"&&$(i-1)=="SWAP")s=$(i+1)}} END{print p, s}'
+        tv dumpsys meminfo -s "$1" | awk '/TOTAL PSS:|TOTAL:/{for(i=1;i<=NF;i++){if(($i=="PSS:"&&$(i-1)=="TOTAL")||$i=="TOTAL:")p=$(i+1); if($i=="PSS:"&&$(i-1)=="SWAP")s=$(i+1)}} END{print p, s+0}'
         sleep 10
     done
 }
@@ -148,15 +152,21 @@ for build in "$@"; do
     install_and_reboot "$apk" || { echo "$label,FAILED: install"; continue; }
     for round in $(seq 1 "$ROUNDS"); do
         launch_home
-        measure "$label" "$round" idle
-        if [[ " $NO_SDK_LABELS " != *" $label "* ]]; then
+        [[ " $SCENARIOS " == *" idle "* ]] && measure "$label" "$round" idle
+        if [[ " $NO_SDK_LABELS " != *" $label "* && " $SCENARIOS " == *" playing "* ]]; then
+            tv am start -W -n "$PACKAGE/$MAIN" --es guid bigbuck > /dev/null
+            sleep 30
+            measure "$label" "$round" playing
+            launch_home
+        fi
+        if [[ " $NO_SDK_LABELS " != *" $label "* ]] && [[ " $SCENARIOS " == *" connected "* || " $SCENARIOS " == *" casting "* ]]; then
             log="$OUT/$label-$round.log"
             cast_test "$log" 1 "$((HOLD + 20))" "$((HOLD + 30))" 10 &
             test=$!
-            wait_for_mark "$log" connected "$test" && sleep 20 && measure "$label" "$round" connected
-            wait_for_mark "$log" playing "$test" && sleep 30 && measure "$label" "$round" casting
+            wait_for_mark "$log" connected "$test" && sleep 20 && [[ " $SCENARIOS " == *" connected "* ]] && measure "$label" "$round" connected
+            wait_for_mark "$log" playing "$test" && sleep 30 && [[ " $SCENARIOS " == *" casting "* ]] && measure "$label" "$round" casting
             wait "$test" || echo "$label,$round,FAILED: cast test, see $log"
-        else
+        elif [[ " $NO_SDK_LABELS " == *" $label "* && " $SCENARIOS " == *" casting "* ]]; then
             tv am start -W -n "$PACKAGE/$MAIN" --es guid bigbuck > /dev/null
             sleep 30
             measure "$label" "$round" casting

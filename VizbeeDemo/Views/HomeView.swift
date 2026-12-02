@@ -6,7 +6,7 @@ struct HomeView: View {
     var body: some View {
         NavigationView {
             List {
-                ForEach(VideoData.videos) { video in
+                ForEach(VideoData.homeVideos) { video in
                     NavigationLink(destination: DetailView(video: video)) {
                         VideoRow(video: video)
                     }

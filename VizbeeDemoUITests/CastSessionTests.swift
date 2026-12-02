@@ -18,6 +18,12 @@ final class CastSessionTests: XCTestCase {
 
     private let app = XCUIApplication()
 
+    override func setUp() {
+        super.setUp()
+        app.launchEnvironment["PERF_STALL_MS"] = setting("PERF_STALL_MS", "")
+        app.launchEnvironment["PERF_MONITOR"] = "1"
+    }
+
     func testCastSession() throws {
         continueAfterFailure = false
         let tv = setting("PERF_TV", "")
@@ -63,6 +69,56 @@ final class CastSessionTests: XCTestCase {
         mark("disconnected", cycle)
         hold("PERF_AFTER_SECONDS", 30)
         mark("end", cycle)
+    }
+
+    func testScrollHitches() throws {
+        continueAfterFailure = false
+        app.launch()
+        mark("launched", 0)
+        hold("PERF_BEFORE_SECONDS", 30)
+        measureScrolling()
+    }
+
+    private var homeList: XCUIElement {
+        app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch : app.tables.firstMatch
+    }
+
+    private func measureScrolling() {
+        let list = homeList
+        XCTAssertTrue(list.waitForExistence(timeout: 10), "the home list is not showing")
+        let segments = Int(setting("PERF_SEGMENTS", "0")) ?? 0
+        if segments > 0 {
+            for segment in 1...segments {
+                mark("prescroll", segment)
+                hold("PERF_PRESCROLL_SECONDS", 12)
+                mark("scrolling", segment)
+                list.swipeUp(velocity: .fast)
+                list.swipeDown(velocity: .fast)
+                Thread.sleep(forTimeInterval: 1)
+                mark("scrolled", segment)
+                hold("PERF_POSTSCROLL_SECONDS", 25)
+            }
+            return
+        }
+        let options = XCTMeasureOptions()
+        options.iterationCount = Int(setting("PERF_ITERATIONS", "10")) ?? 10
+        let frameStats = app.staticTexts["perfFrames"]
+        XCTAssertTrue(frameStats.waitForExistence(timeout: 10), "the frame monitor label is missing")
+        print("PERF_FRAMES before \(frameStats.value as? String ?? "")")
+        mark("prescroll", 0)
+        hold("PERF_PRESCROLL_SECONDS", 0)
+        mark("scrolling", 0)
+        measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {
+            for _ in 0..<3 {
+                list.swipeUp(velocity: .fast)
+            }
+            for _ in 0..<3 {
+                list.swipeDown(velocity: .fast)
+            }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        mark("scrolled", 0)
+        print("PERF_FRAMES after \(frameStats.value as? String ?? "")")
     }
 
     override func record(_ issue: XCTIssue) {

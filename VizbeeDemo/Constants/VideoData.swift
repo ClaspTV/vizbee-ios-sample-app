@@ -37,4 +37,18 @@ struct VideoData {
               captionsURL: "https://bitdash-a.akamaihd.net/content/sintel/hls/subtitles_en.vtt")
         
     ]
+
+    static let homeVideos: [Video] = (0..<10).flatMap { copy in
+        videos.map { video in
+            copy == 0 ? video : Video(id: "\(video.id)-\(copy)",
+                                      title: video.title,
+                                      subtitle: video.subtitle,
+                                      streamURL: video.streamURL,
+                                      isLive: video.isLive,
+                                      imageURL: video.imageURL,
+                                      longDescription: video.longDescription,
+                                      captionsURL: video.captionsURL,
+                                      adBreaks: video.adBreaks)
+        }
+    }
 }

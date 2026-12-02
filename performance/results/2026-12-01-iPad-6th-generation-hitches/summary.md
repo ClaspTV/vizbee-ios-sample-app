@@ -13,4 +13,4 @@
 - All builds, including the one without an SDK, are in the same range, so the hitches come from the app's list on this iPad, not from an SDK. The 34.7 recording has one burst at 15–16.5 s.
 - Time Profiler: the app's main thread was busy for less than 16 ms in 40 of 45 hitches, so the hitches come from the render server and GPU. About 12% of the main thread's time was the recording's own logging overhead.
 - Removing the rows' rounded corners made no difference (17.0 and 23.9 ms/s without, 21.3 and 20.0 with).
-- Builds: sample app branches `performance/no-sdk`, `performance/google-cast-sdk` and `performance/vizbee-sdk-local` (SDK branch `perf/ios-6.10.0-allfixes`).
+- Builds: sample app branches `performance/no-sdk`, `performance/google-cast-sdk` and `performance/vizbee-sdk-local` (SDK branch `perf/6.10.0-allfixes`).

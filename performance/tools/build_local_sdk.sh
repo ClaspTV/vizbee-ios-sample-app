@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 #  build_local_sdk.sh: builds VizbeeKit from a Remote_SDK_iOS checkout into a local Swift package, so a sample app
-#  build can use an SDK branch that is not released (for example perf/ios-6.10.0-allfixes).
+#  build can use an SDK branch that is not released (for example perf/6.10.0-allfixes).
 #  The performance/vizbee-sdk-local branch of the sample app uses the package at ../perf-sdk-builds/vizbee-allfixes-6100
 #  (next to the sample app checkout).
 #

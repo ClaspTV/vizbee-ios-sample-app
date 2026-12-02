@@ -1,41 +1,40 @@
-# SDK performance measurement: how to run it
+# SDK performance measurement on iOS
 
-This folder holds the scripts that measure what a cast SDK costs an app on a real device, on iOS, Android and Fire TV. The method, the metrics and why they are measured this way are in [SDK Performance Measurement](performance-measurement.md). This page covers setting up and running the scripts, either all together or one metric at a time.
+This folder holds the scripts that measure what a cast SDK costs an iOS app on a real device. The method shared by all platforms (the builds, the metrics, the rules that keep runs comparable, the results format) is in [SDK Performance Measurement](performance-measurement.md). This page covers setting up and running the iOS scripts, either all together or one metric at a time.
 
-All the measurements compare builds of the same sample app that differ only in the SDK they contain. Each build lives on its own branch:
+The same measurements for the other platforms live with their sample apps, on the `performance/tools` branch of each:
+- Android: [`ClaspTV/vizbee-android-sample-app`](https://github.com/ClaspTV/vizbee-android-sample-app/blob/performance/tools/performance/README.md)
+- Fire TV: [`ClaspTV/vizbee-ftv-atv-demo-app`](https://github.com/ClaspTV/vizbee-ftv-atv-demo-app/blob/performance/tools/performance/README.md)
 
-| Platform | Repository | Branch | Build |
-|---|---|---|---|
-| iOS | `ClaspTV/vizbee-ios-sample-app` | `performance/no-sdk` | No SDK (the baseline) |
-| | | `performance/google-cast-sdk` | Google Cast SDK only |
-| | | `performance/vizbee-sdk` | Vizbee SDK, released version (Swift Package Manager) |
-| | | `performance/vizbee-sdk-local` | Vizbee SDK built locally from an SDK branch (see [Unreleased SDK builds](#unreleased-sdk-builds)) |
-| | | `performance/tools` | These scripts and the results summaries |
-| Android | `ClaspTV/vizbee-android-sample-app` | `performance/measurement-wo-vizbee-on-homesso` | No SDK |
-| | | `performance/measurement-just-chromecast` | Google Cast SDK only |
-| | | `performance/measurement-on-homesso` | Vizbee SDK with Google Cast |
-| | | `performance/measurement-vizbee-no-googlecast` | Vizbee SDK with Google Cast removed (SDK build `6.9.16-nogc`) |
-| Fire TV | `ClaspTV/vizbee-ftv-atv-demo-app` | `performance/no-sdk`, `performance/vizbee-sdk` | Receiver app without and with the Vizbee SDK |
+## Builds
 
-All the phone builds share the same screens: a home list of 40 videos without thumbnails (image loading would hide the SDK's cost), no cast bar, and SDK logging off. Each branch also holds the UI tests the scripts drive.
+All the measurements compare builds of this sample app that differ only in the SDK they contain. Each build is on its own branch:
+
+| Branch | Build |
+|---|---|
+| `performance/no-sdk` | No SDK (the baseline) |
+| `performance/google-cast-sdk` | Google Cast SDK only |
+| `performance/vizbee-sdk` | Vizbee SDK, released version (Swift Package Manager) |
+| `performance/vizbee-sdk-local` | Vizbee SDK built locally from an SDK branch (see [Unreleased SDK builds](#unreleased-sdk-builds)) |
+| `performance/tools` | These scripts and the results summaries |
+
+All the builds share the same screens: a home list of 40 videos without thumbnails (image loading would hide the SDK's cost), no cast bar, and SDK logging off. Each branch also holds the UI tests the scripts drive.
 
 ## What there is to run
 
-| Metric | iOS | Android | Fire TV |
-|---|---|---|---|
-| Cold launch time | `run.sh --steps launch` | | |
-| Startup: CPU and memory in the first 30 s | `tools/measure_startup_first30.sh` | `android/run_android.sh … startup` | |
-| Idle on the home screen: CPU, memory, energy | `run.sh --steps activity` | `android/run_android.sh … idle` | `firetv/measure_firetv.sh` |
-| Discovery: CPU, network | `run.sh --steps activity` | `android/measure_android.sh` | |
-| Hangs over 250 ms | `run.sh --steps hangs` | | |
-| Casting: CPU, memory, energy | `run.sh --steps cast` | `android/run_android.sh … casting` | `firetv/measure_firetv.sh` |
-| Memory over repeated cast sessions, leaks | `run.sh --steps leaks,memgraph` | `android/run_android.sh … sessions` | `SESSIONS=10 firetv/measure_firetv.sh` |
-| Frame drops while scrolling | `ios/record_hitches.sh` (scrolling by hand) | `android/run_android.sh … jank` | |
-| Energy | `run.sh --steps energy` (iOS 26 devices) | `android/measure_energy.sh` | |
+| Metric | Command |
+|---|---|
+| Cold launch time | `run.sh --steps launch` |
+| Startup: CPU and memory in the first 30 s | `tools/measure_startup_first30.sh` |
+| Idle on the home screen: CPU, memory | `run.sh --steps activity` |
+| Discovery: CPU, network | `run.sh --steps activity` |
+| Hangs over 250 ms | `run.sh --steps hangs` |
+| Casting: CPU, memory | `run.sh --steps cast` |
+| Memory over repeated cast sessions, leaks | `run.sh --steps leaks,memgraph` |
+| Frame drops while scrolling | `ios/record_hitches.sh` (scrolling by hand) |
+| Energy | `run.sh --steps energy` (iOS 26 devices) |
 
-## iOS
-
-### Requirements
+## Requirements
 
 - A Mac with Xcode (tested with Xcode 26.3), signed in to an Apple developer team that can sign the sample app.
 - `tcpdump` access to `/dev/bpf*` without sudo: install Wireshark's ChmodBPF (it adds you to the `access_bpf` group), then log out and back in.
@@ -45,7 +44,7 @@ All the phone builds share the same screens: a home list of 40 videos without th
 
 `xcrun devicectl list devices` lists the devicectl id (the `Identifier` column); the UDID is in Xcode's Devices window.
 
-### All steps
+## All steps
 
 ```bash
 performance/run.sh --device <device udid> --tv "<TV name>"            # all default steps, about 3.5 hours
@@ -84,7 +83,7 @@ Results go to `performance/results/<date>-<device>-iOS-<version>/`. Only `summar
 
 To see one run over time: `tools/activity_timeline.py [process] < activity/<build>/run-N.trace.xml`.
 
-### Startup, first 30 s
+## Startup, first 30 s
 
 Builds come from `run.sh --steps build` (`results/<run>/build/<label>/Build/Products/Release-iphoneos/VizbeeDemo.app`):
 
@@ -95,7 +94,7 @@ performance/tools/measure_startup_first30.sh <device udid> <devicectl id> <outpu
 
 It appends one line per launch to `startup.csv`: the app's CPU over the first 30 s (launch work included), memory 25–35 s after launch, and mDNSResponder's CPU.
 
-### Frame drops (hitches) while scrolling
+## Frame drops (hitches) while scrolling
 
 The home list is scrolled by hand. A UI test can't be used for this, because it keeps accessibility active and adds work a user's device doesn't do. Make 4 recordings per build and scenario:
 
@@ -120,76 +119,19 @@ performance/ios/record_hitches.sh <device udid> results/hitches/no-sdk-profile p
 
 An automated alternative is `CastSessionTests/testScrollHitches` and `testCastingScrollHitches`: XCTest's scrolling metric, plus a frame monitor in the app (`PERF_MONITOR=1`). It is useful for comparing builds within one run, but its absolute numbers are higher than with hand scrolling.
 
-## Android
-
-### Requirements
-
-- JDK 17 for the sample app (Android Studio's: `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`).
-- The phone connected over USB with USB debugging on, and the screen kept on while charging (Developer options > Stay awake). It must be on the same Wi-Fi as the TVs and signed in to Google Play services.
-- `ANDROID_SERIAL` set to the phone's serial (`adb devices`), and `CAST_TV` set to the TV's name as the cast list shows it.
-
-### Building the APKs
-
-From each sample app branch in the table above:
-
-```bash
-./gradlew app:assembleBenchmark app:assembleDebugAndroidTest
-cp app/build/outputs/apk/benchmark/app-benchmark.apk <apk dir>/<build>.apk
-cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk <apk dir>/<build>-test.apk
-```
-
-Name them `no-sdk.apk`, `google-cast.apk` and `google-cast-test.apk`, `vizbee.apk` and `vizbee-test.apk`. The Vizbee branch uses the released SDK (6.9.16). To build it with an unreleased SDK, publish the SDK to the local Maven repository and pass its version: `./gradlew -PvizbeeSdkVersion=6.9.16-allfixes app:assembleBenchmark …`.
-
-For the jank positive control, apply `android/jank-positive-control.patch` to the no-SDK branch, build it as `no-sdk-stall.apk`, then revert the patch.
-
-### All steps
-
-```bash
-cd performance/android
-ANDROID_SERIAL=<serial> CAST_TV="<TV name>" ./run_android.sh <apk dir> <output dir>          # startup, idle, casting, sessions, jank: about 3 hours
-ANDROID_SERIAL=<serial> CAST_TV="<TV name>" ./run_android.sh <apk dir> <output dir> jank     # one step
-ANDROID_SERIAL=<serial> ./run_android.sh <apk dir> <output dir> jank-control                 # the jank positive control
-```
-
-| Step | Script and settings | What it writes |
-|---|---|---|
-| startup | `measure_startup.sh`, `FROM_LAUNCH=1 WINDOW=30`, 3 rounds | `startup/startup.csv`: CPU from launch to 30 s, Play services CPU, memory |
-| idle | `measure_startup.sh`, `SETTLE=45 WINDOW=180`, 3 rounds | `idle/startup.csv`: CPU, energy and memory 45–225 s after launch |
-| casting | `measure_casting.sh`, `CLOSE_CARD=1 SETTLE=5 WINDOW=180`, 3 rounds | `casting/casting.csv`: CPU, energy and memory over 3 minutes of casting |
-| sessions | `measure_sessions.sh`, 10 sessions | `sessions/sessions.csv`: memory and View counts after each session, and a heap dump |
-| jank | `measure_jank.sh`, `ITERATIONS=5`, 3 rounds | `jank/jank.csv`: frames, janky frames and percentiles, on the home screen and while casting |
-| jank-control | `measure_jank.sh` on `no-sdk-stall.apk` | The number of freezes logged and the number of frames of 100 ms or more, which should match |
-
-Each script's header describes its steps, its checks and all its settings. The other scripts in `android/` are:
-- `measure_android.sh`: idle, discovery and casting in one pass.
-- `measure_energy.sh`: energy per scenario.
-- `measure_growth.sh`: memory growth while idle and over repeated discovery.
-
-Don't touch the phone while a step runs. A tap can take the app out of its scenario: the run is then dropped or, worse, measured on the wrong screen.
-
-## Fire TV
-
-```bash
-performance/firetv/measure_firetv.sh <tv adb serial> <iphone udid> <iphone .xctestrun> "<tv name>" <output dir> 3 \
-    no-sdk=<path>/no-sdk.apk vizbee-sdk=<path>/vizbee-sdk.apk
-/usr/bin/python3 performance/firetv/firetv_summary.py <output dir>
-```
-
-The iPhone runs the iOS sample app's `CastSessionTests` to cast to the TV. The scenarios are idle, playing (video started on the TV), connected and casting. Set `SCENARIOS` for a subset, and `SESSIONS=10` for memory over repeated sessions. The device traps are listed in [performance-measurement.md](performance-measurement.md#traps-that-silently-break-a-run).
-
 ## Unreleased SDK builds
 
-To measure an SDK branch before it is released:
+To measure an SDK branch before it is released (for example `perf/6.10.0-allfixes` in the SDK repository):
 
-- **iOS:** `performance/tools/build_local_sdk.sh <Remote_SDK_iOS checkout> ../perf-sdk-builds/vizbee-allfixes-6100` builds the SDK into a local Swift package next to the sample app checkout. Then build `performance/vizbee-sdk-local`, which uses that package.
-- **Android:** in the SDK repository, run `./gradlew :sender-sdk:publishToMavenLocal -PdeploySenderSdk -PPUBLISH_VERSION=<version>`. If the branch changes the `utils` or `sync` modules, publish those first with the versions named in `gradle/versions.gradle`. Then build the sample app with `-PvizbeeSdkVersion=<version>`.
+1. `performance/tools/build_local_sdk.sh <Remote_SDK_iOS checkout> ../perf-sdk-builds/vizbee-allfixes-6100` builds the SDK into a local Swift package next to the sample app checkout.
+2. Build `performance/vizbee-sdk-local`, which uses that package. To compare it with the other builds in `run.sh`, add it to `variants.conf`.
 
 ## Adding a metric
 
-1. Write `measure_<metric>.sh` in the platform folder:
+1. Write `measure_<metric>.sh` in `tools/` or `ios/`:
    - The header describes the steps, the checks, the usage and every setting.
    - The builds are taken in turn each round.
    - Each run is checked before it counts: the app is in front, it is the same process, and the TV answered.
    - Results are appended to a CSV.
-2. Add it to `run.sh` (iOS) or `run_android.sh` (Android) as a step.
+2. Add it to `run.sh` as a step, and to the tables above.
 3. Describe the method in [performance-measurement.md](performance-measurement.md), with any trap found while setting it up.

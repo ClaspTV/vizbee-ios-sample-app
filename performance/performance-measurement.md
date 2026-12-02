@@ -2,7 +2,7 @@
 
 This page describes how we measure what the Vizbee SDK costs an app at run time: launch time, startup, CPU, memory, energy, network, hangs, frame drops, casting and leaks. The same method applies to iOS, Android, Android TV and Fire TV, so results can be compared across platforms and SDK releases.
 
-The scripts are in this folder. [README.md](README.md) lists every branch and script, and how to run them all or one at a time, on iOS, Android and Fire TV. Each run's summary is kept in `results/<date>-<device>/` (summary files only). Optimisation findings are tracked in the SDK repo's PERFORMANCE-OPTIMIZATION.md.
+This page holds the method shared by every platform, with the iOS details. Each platform's scripts, runbook and traps live with its sample app, on the `performance/tools` branch: [iOS](README.md), [Android](https://github.com/ClaspTV/vizbee-android-sample-app/blob/performance/tools/performance/README.md) and [Fire TV](https://github.com/ClaspTV/vizbee-ftv-atv-demo-app/blob/performance/tools/performance/README.md). Each run's summary is kept in that branch's `results/<date>-<device>/` (summary files only). Optimisation findings are tracked in each SDK repo's PERFORMANCE-OPTIMIZATION.md.
 
 ## Goal
 
@@ -14,7 +14,7 @@ The scripts are in this folder. [README.md](README.md) lists every branch and sc
 
 ## Three builds, three branches
 
-The same sample app (same screens, same videos) is kept on three branches that differ only in the cast SDK. A fourth branch holds the scripts. The table below is for iOS; Android and Fire TV follow the same pattern (see [README.md](README.md) for their branches).
+The same sample app (same screens, same videos) is kept on three branches that differ only in the cast SDK. A fourth branch holds the scripts. The branch names are the same on every platform; Android adds `performance/vizbee-sdk-no-google-cast`, and Fire TV has no Google Cast build.
 
 | Branch | Build | Cast integration |
 |---|---|---|
@@ -94,9 +94,7 @@ Measured on the home list (40 rows), on the home screen and while a video is cas
 - Moving time is the sum of the gaps between presented frames that are 100 ms or shorter.
 - To find the cause, record with Time Profiler as well (`record_hitches.sh … profile`) and map the main thread's samples to the hitch windows (`ios/profile_hitches.py`). If the main thread is mostly idle during the hitches, they come from the render server or GPU, not from the app or the SDK. On the iPad 6th gen the main thread was busy for less than 16 ms in 40 of 45 hitches.
 
-**Android: janky frames, from `dumpsys gfxinfo`.** The frame statistics are reset, then the list is scrolled with `adb input swipe`: 3 flings down and 3 back up, 5 times (about 76 s). gfxinfo reports the frames drawn and the janky frames (frames that missed their deadline), with frame time percentiles. 3 rounds per build, builds taken in turn (`android/measure_jank.sh`). For reference, Android vitals counts an app as slow when more than 50% of frames take over 16 ms, and frozen when more than 0.1% take over 700 ms.
-
-**Positive control (Android).** A no-SDK build that blocks the main thread for 100 ms every 0.5 s while the list scrolls (`android/jank-positive-control.patch`). The method passes if it counts about one frame of 100 ms or more per freeze the app logs. On the Nexus 6: 63 freezes logged, 63 frames of 93 ms or slower.
+**Android: janky frames, from `dumpsys gfxinfo`.** The list is scrolled with `adb input swipe`, and gfxinfo counts the frames that missed their deadline. A positive control (a build that freezes the main thread for 100 ms every 0.5 s) checks that the method counts the frames it should. Details are in the [Android README](https://github.com/ClaspTV/vizbee-android-sample-app/blob/performance/tools/performance/README.md#how-each-metric-is-measured).
 
 ## Results format
 
@@ -112,49 +110,16 @@ Device,Scenario,Metric,Unit,no-sdk,vizbee-sdk,vizbee-sdk difference,vizbee-sdk d
 
 ## Android and Fire TV
 
-Same builds, same rounds and the same rule of taking builds in turn; only the tools change. Everything is driven over `adb` and works on any Android version (the Nexus 6 runs Android 7, which has no Perfetto).
-
-| Metric | iOS tool | Android and Fire TV tool |
-|---|---|---|
-| CPU | Activity Monitor | CPU time from `/proc/<pid>/stat` (all threads, including ended ones) over the window, plus Google Play services' CPU, because Google Cast discovery runs there |
-| Main thread | Time Profiler | The main thread's CPU time from `/proc/<pid>/task/<pid>/stat` |
-| Memory | Activity Monitor footprint | `dumpsys meminfo` TOTAL PSS, median of 3 samples 10 s apart, read after the CPU window |
-| Energy | Power Profiler (iOS 26) | `dumpsys batterystats` estimated power use for the app and Play services, with the phone marked unplugged |
-| Cast sessions | XCUITest | UI Automator test with the same steps; it reports each step as an instrumentation status |
-| Leaks | Leaks, memory graph | View, Activity and AppContext counts after each session, and a heap dump after the last |
-| Frame drops | Animation Hitches | `dumpsys gfxinfo` janky frames |
-
-On Fire TV the SDK is the receiver: the scenarios are idle, playing (video started on the TV), connected (phone connected) and casting (cast from an iPhone running `CastSessionTests`).
+Same builds, same rounds and the same rule of taking builds in turn; only the tools change. Everything is driven over `adb` and works on any Android version: CPU from `/proc`, memory from `dumpsys meminfo`, energy from `dumpsys batterystats`, frame drops from `dumpsys gfxinfo`, and UI Automator tests with the same steps as the iOS ones. On Fire TV the SDK is the receiver, so the scenarios are idle, playing, connected and casting, with an iPhone casting to the TV. The tool for each metric is listed in the [Android](https://github.com/ClaspTV/vizbee-android-sample-app/blob/performance/tools/performance/README.md#how-each-metric-is-measured) and [Fire TV](https://github.com/ClaspTV/vizbee-ftv-atv-demo-app/blob/performance/tools/performance/README.md#how-each-metric-is-measured) READMEs.
 
 ## Traps that silently break a run
 
-Each of these produced wrong numbers at least once before it was caught.
-
-**iOS**
+Each of these produced wrong numbers at least once before it was caught. The Android and Fire TV traps are in the [Android](https://github.com/ClaspTV/vizbee-android-sample-app/blob/performance/tools/performance/README.md#traps-that-silently-break-a-run) and [Fire TV](https://github.com/ClaspTV/vizbee-ftv-atv-demo-app/blob/performance/tools/performance/README.md#traps-that-silently-break-a-run) READMEs.
 
 - Uninstalling the app resets its Local Network permission. The prompt then stays on screen and the SDK can't discover. Install builds over each other instead.
 - Two Instruments recordings at once fail ("could not lock kperf") and save no frames. Wait for each export to finish before the next recording.
 - `xctrace export --toc` can crash on Time Profiler traces; export the table by schema instead.
 - The cast bar is added by the app in code, not from the cloud config. Remove it in code in every build.
-
-**Android**
-
-- A build without an SDK may have no INTERNET permission (the SDKs' libraries normally add it). It then loads no images and looks far lighter than it is. Check that every build declares it.
-- `dumpsys meminfo` makes the app do work. Never run it inside a CPU window.
-- Android updates each app's CPU total in batterystats only now and then, so an energy window can include CPU from before it. Check it against the `/proc` CPU of the same window.
-- The Vizbee SDK's `RemoteActivity` is transparent and can stay in front after its card closes. UI Automator then can't see the app under it, so the tests press Back until the app's own screen is visible.
-- A partial player card configuration (without `firstPlayerCard`) crashes the SDK. Pass the complete configuration when suppressing the player card.
-- An instrumentation test holds the UI Automation connection, so `uiautomator dump` fails while it runs and a stale dump file can be read. The scripts delete the dump before each read.
-- The cloud config decides whether the SDK opens cards at startup (cast introduction, for example). Check the config the SDK downloads before measuring.
-- Play Protect may ask about the test builds. `run_android.sh` can tap the dialog away (`PLAY_PROTECT_TAP`).
-- Don't touch the phone during a run.
-
-**Fire TV**
-
-- After an app is installed, Fire OS links its DIAL name only after a reboot; until then the phone never connects.
-- The stick sleeps after 5 minutes without remote input. Use `svc power stayon true`, and restore it afterwards.
-- With several profiles, "Who's watching?" appears after boot or wake, and the first key press after boot is ignored.
-- With `set -o pipefail`, `adb shell dumpsys … | grep -m 1` fails on a broken pipe; grep on the device instead.
 
 ## Open items
 

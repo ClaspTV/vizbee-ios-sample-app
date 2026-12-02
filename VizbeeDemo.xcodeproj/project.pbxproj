@@ -373,7 +373,7 @@
 			);
 			mainGroup = 847420562C945A930024CFA4;
 			packageReferences = (
-				847420A82C9461130024CFA4 /* XCRemoteSwiftPackageReference "vizbee-ios-sdk" */,
+				847420A82C9461130024CFA4 /* XCLocalSwiftPackageReference "vizbee-allfixes-6100" */,
 				847420AB2C94611C0024CFA4 /* XCRemoteSwiftPackageReference "vizbee-homeos-sdk" */,
 				847420AE2C9461250024CFA4 /* XCRemoteSwiftPackageReference "google-cast-sdk-m1" */,
 				585D629E2FA8A00D001182BE /* XCRemoteSwiftPackageReference "vizbee-homesso-sdk" */,
@@ -792,13 +792,9 @@
 				minimumVersion = 1.0.3;
 			};
 		};
-		847420A82C9461130024CFA4 /* XCRemoteSwiftPackageReference "vizbee-ios-sdk" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ClaspTV/vizbee-ios-sdk.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 6.10.0;
-			};
+		847420A82C9461130024CFA4 /* XCLocalSwiftPackageReference "vizbee-allfixes-6100" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../perf-sdk-builds/vizbee-allfixes-6100";
 		};
 		847420AB2C94611C0024CFA4 /* XCRemoteSwiftPackageReference "vizbee-homeos-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -826,7 +822,7 @@
 		};
 		847420A92C9461130024CFA4 /* VizbeeKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 847420A82C9461130024CFA4 /* XCRemoteSwiftPackageReference "vizbee-ios-sdk" */;
+			package = 847420A82C9461130024CFA4 /* XCLocalSwiftPackageReference "vizbee-allfixes-6100" */;
 			productName = VizbeeKit;
 		};
 		847420AC2C94611C0024CFA4 /* VizbeeHomeOSKit */ = {

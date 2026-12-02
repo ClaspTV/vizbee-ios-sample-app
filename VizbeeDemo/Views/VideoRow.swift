@@ -16,7 +16,7 @@ struct VideoRow: View {
     
     var body: some View {
         HStack {
-            CustomAsyncImage(urlString:self.video.imageURL)
+            Color.gray.opacity(0.3)
                 .frame(width: 100, height: 150)
                 .cornerRadius(8)
             

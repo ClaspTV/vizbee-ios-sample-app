@@ -1,0 +1,32 @@
+name: Build
+
+# Builds the sample on every PR into master. The release bot's SDK update PRs (update/vizbee-sdk-*) skip it:
+# release.sh already built them against the published SDK, and a skipped job still satisfies the required check.
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  XCODE_VERSION: '26.3'
+
+jobs:
+  build:
+    name: Build
+    if: ${{ !(github.event.pull_request.user.login == 'VizbeeDeveloper' && startsWith(github.head_ref, 'update/vizbee-sdk-')) }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - name: Build for the simulator
+        run: |
+          xcodebuild build -project VizbeeDemo.xcodeproj -scheme VizbeeDemo \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet

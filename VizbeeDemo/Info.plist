@@ -7,6 +7,11 @@
 		<string>Roboto-Medium</string>
         <string>Roboto-Regular</string>
 	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_googlecast._tcp</string>

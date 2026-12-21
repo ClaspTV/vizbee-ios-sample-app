@@ -12,17 +12,11 @@ import VizbeeKit
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
+    // The app's window, set by SceneDelegate and read by the Vizbee SDK
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
-        
-        let window = UIWindow(frame: UIScreen.main.bounds)
-        let castingViewModel = CastingViewModel()
-        let homeView = HomeView(castingViewModel: castingViewModel)
-        window.rootViewController = CustomHostingController(rootView: homeView)
-        self.window = window
-        window.makeKeyAndVisible()
         
         // Initialize Vizbee SDK
         VizbeeWrapper.shared.initVizbeeSDK()
@@ -61,8 +55,35 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
     
-    func applicationDidBecomeActive(_ application: UIApplication) {
-        if let userInterfaceStyle = UIApplication.shared.windows.first?.traitCollection.userInterfaceStyle{
+    // Scene lifecycle: SceneDelegate creates the window
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+        configuration.delegateClass = SceneDelegate.self
+        return configuration
+    }
+
+}
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        // Only the app's own scene gets the UI, not an external display (Screen Mirroring, HDMI)
+        guard session.role == .windowApplication, let windowScene = scene as? UIWindowScene else { return }
+
+        let window = UIWindow(windowScene: windowScene)
+        let castingViewModel = CastingViewModel()
+        let homeView = HomeView(castingViewModel: castingViewModel)
+        window.rootViewController = CustomHostingController(rootView: homeView)
+        self.window = window
+        (UIApplication.shared.delegate as? AppDelegate)?.window = window
+        window.makeKeyAndVisible()
+    }
+
+    // Apply the Vizbee UI style for the current light or dark mode
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        if let userInterfaceStyle = window?.traitCollection.userInterfaceStyle {
             Vizbee.setUIConfig(DemoAppVizbeeStyle.getUIStyle(style: userInterfaceStyle))
         }
     }

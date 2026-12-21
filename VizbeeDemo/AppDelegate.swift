@@ -12,7 +12,7 @@ import VizbeeKit
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
-    // Set by SceneDelegate: code that reads the app delegate's window (the Vizbee SDK does) keeps working
+    // The app's window, set by SceneDelegate and read by the Vizbee SDK
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
@@ -55,8 +55,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
     
-    // The app uses the scene lifecycle: UIKit on iOS 27 stops an app built with the iOS 27 SDK at launch without it.
-    // The window is created in SceneDelegate.
+    // Scene lifecycle: SceneDelegate creates the window
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let configuration = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
         configuration.delegateClass = SceneDelegate.self
@@ -70,7 +69,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        guard let windowScene = scene as? UIWindowScene else { return }
+        // Only the app's own scene gets the UI, not an external display (Screen Mirroring, HDMI)
+        guard session.role == .windowApplication, let windowScene = scene as? UIWindowScene else { return }
 
         let window = UIWindow(windowScene: windowScene)
         let castingViewModel = CastingViewModel()
@@ -81,7 +81,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
     }
 
-    // With the scene lifecycle UIKit calls this in place of applicationDidBecomeActive
+    // Apply the Vizbee UI style for the current light or dark mode
     func sceneDidBecomeActive(_ scene: UIScene) {
         if let userInterfaceStyle = window?.traitCollection.userInterfaceStyle {
             Vizbee.setUIConfig(DemoAppVizbeeStyle.getUIStyle(style: userInterfaceStyle))

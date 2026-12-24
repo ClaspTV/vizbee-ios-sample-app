@@ -72,7 +72,7 @@ struct DetailView: View {
             .padding(.bottom, 80) // Add padding for cast bar
         }
         .navigationBarTitle(Text(viewModel.video.title ?? ""), displayMode: .inline)
-        .navigationBarItems(trailing: CastButton())
+        .navigationBarItems(trailing: CastButton().frame(width: 30, height: 30))
     }
     
     private var isIpad: Bool {

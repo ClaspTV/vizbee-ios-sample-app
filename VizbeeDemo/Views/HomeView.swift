@@ -39,6 +39,7 @@ struct HomeView: View {
                         .foregroundColor(colorScheme == .dark ? .white : .black)
                 },
                 trailing: CastButton()
+                    .frame(width: 30, height: 30)
             )
             .background(
                 NavigationLink(destination: SettingsView(), isActive: $isSettingsActive) {
